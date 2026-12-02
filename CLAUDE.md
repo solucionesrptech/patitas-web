@@ -10,7 +10,15 @@ Interfaz de la herramienta de reservas. Las reglas del negocio están en `../CLA
 - Tailwind CSS 4 (configuración en CSS con `@theme`, no `tailwind.config.js`) con los tokens de la skill `diseno-patitas`
 - ESLint
 - Playwright para pruebas end-to-end (carpeta `e2e/`, **pendiente de instalar**)
-- Consume la API de `patitas-api` (URL en variable de entorno, p. ej. `NEXT_PUBLIC_API_URL`, API en `http://localhost:3001`)
+- Consume la API de `patitas-api` **solo desde el servidor de Next** (variable `API_URL` en `.env.local`, API en `http://localhost:3001`)
+
+## Sesión y paneles
+
+- Login en `/login` con Server Action (`src/app/acciones-sesion.ts`). El token de la API se guarda en la cookie httpOnly `patitas_token` (`src/lib/sesion.ts`); el navegador nunca lo lee.
+- `src/lib/auth.ts`: `exigirUsuario(roles)` valida la sesión contra `GET /auth/me` y redirige si falta o el rol no corresponde.
+- `src/proxy.ts`: chequeo optimista (sin cookie → `/login`). La validación real la hace la API.
+- Paneles: `/configuracion` (solo `SUPERUSUARIO`) y `/reservas` (`ADMINISTRADORA` y `SUPERUSUARIO`).
+- Con `cacheComponents` activo, todo lo que lea cookies va dentro de `<Suspense>`.
 
 ## Comandos
 
