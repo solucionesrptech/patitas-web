@@ -20,10 +20,10 @@ export function EncabezadoPanel({ usuario }: { usuario: Usuario }) {
 
         {esSuper && (
           <nav aria-label="Paneles" className="flex gap-1 text-sm font-bold">
-            <Link href="/configuracion" className="rounded-lg px-3 py-2 hover:bg-celeste focus-visible:outline-2 focus-visible:outline-azul">
+            <Link href="/configuracion" className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-celeste focus-visible:outline-2 focus-visible:outline-azul">
               Configuración
             </Link>
-            <Link href="/reservas" className="rounded-lg px-3 py-2 hover:bg-celeste focus-visible:outline-2 focus-visible:outline-azul">
+            <Link href="/reservas" className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-celeste focus-visible:outline-2 focus-visible:outline-azul">
               Reservas
             </Link>
           </nav>
@@ -32,9 +32,12 @@ export function EncabezadoPanel({ usuario }: { usuario: Usuario }) {
         <div className="flex items-center gap-3 text-sm">
           <span>
             <span className="font-bold">{usuario.nombre}</span>
-            <span className="ml-2 rounded-full bg-celeste-2 px-2 py-0.5 text-xs font-bold text-azul">
-              {etiquetaRol[usuario.rol]}
-            </span>
+            {/* La etiqueta del rol solo aporta si el nombre no es el mismo rol (p. ej. "María" · Administradora). */}
+            {usuario.nombre.trim().toLowerCase() !== etiquetaRol[usuario.rol].toLowerCase() && (
+              <span className="ml-2 rounded-full bg-celeste-2 px-2 py-0.5 text-xs font-bold text-azul">
+                {etiquetaRol[usuario.rol]}
+              </span>
+            )}
           </span>
           <form action={cerrarSesion}>
             <button

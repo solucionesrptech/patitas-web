@@ -41,10 +41,11 @@ yarn-error.log*
 next-env.d.ts
 
 # playwright
-/test-results/
-/playwright-report/
+/test-results*/
+/playwright-report*/
 /blob-report/
 /playwright/.cache/
 
 # configuración local de Claude Code
 .claude/settings.local.json
+/e2e/.auth/

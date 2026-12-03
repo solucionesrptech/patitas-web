@@ -10,6 +10,8 @@
   --color-morado: #62168e;
   --color-error: #b42318;
   --color-error-fondo: #fef3f2;
+  --color-exito: #067647;
+  --color-exito-fondo: #ecfdf3;
 
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
