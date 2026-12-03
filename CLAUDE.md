@@ -10,7 +10,7 @@ Interfaz de la herramienta de reservas. Las reglas del negocio están en `../CLA
 - Tailwind CSS 4 (configuración en CSS con `@theme`, no `tailwind.config.js`) con los tokens de la skill `diseno-patitas`
 - ESLint
 - Playwright para pruebas end-to-end (carpeta `e2e/`, **pendiente de instalar**)
-- Consume la API de `patitas-api` **solo desde el servidor de Next** (variable `API_URL` en `.env.local`, API en `http://localhost:3001`)
+- Consume la API de `patitas-api` **solo desde el servidor de Next** (variable `API_URL` en `.env.local`, API en `http://localhost:3001`). En producción `apiFetch` envía además la clave interna `API_CLAVE_INTERNA` (cabecera `x-patitas-clave`); despliegue y WAF en `../patitas-api/docs/despliegue-vercel.md`
 
 ## Sesión y paneles
 
