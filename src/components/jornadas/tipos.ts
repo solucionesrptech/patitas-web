@@ -13,6 +13,7 @@ export interface JornadaDia {
   fecha: string;
   sede: { id: string; nombre: string; direccion: string; activa: boolean };
   doctores: { id: string; nombre: string; activo: boolean }[];
+  reservasActivas?: number;
 }
 
 /** Clases de color por sede (literales para Tailwind). El color nunca es la única señal: va con la sigla. */

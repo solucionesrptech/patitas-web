@@ -7,6 +7,7 @@ export interface Jornada {
   fecha: string;
   sede: { id: string; nombre: string; direccion: string; activa: boolean };
   doctores: { id: string; nombre: string; activo: boolean }[];
+  reservasActivas: number;
 }
 
 export async function listarJornadas(desde: string, hasta: string): Promise<Jornada[]> {

@@ -32,6 +32,8 @@ function hayFfmpeg(): boolean {
  */
 
 const sufijo = process.env.PW_SUFIJO ? `-${process.env.PW_SUFIJO}` : "";
+// Con PW_SLOWMO (navegador visible y lento) cada acción espera más: se amplían los límites de tiempo.
+const lento = Number(process.env.PW_SLOWMO ?? 0) > 0;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -39,9 +41,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 60_000, // por prueba
+  timeout: lento ? 180_000 : 60_000, // por prueba
   expect: { timeout: 10_000 },
-  globalTimeout: 15 * 60_000, // toda la ejecución
+  globalTimeout: (lento ? 90 : 15) * 60_000, // toda la ejecución
   // PW_SUFIJO=movil guarda informe y artefactos aparte (playwright-report-movil, test-results-movil)
   // para que una ejecución por proyecto no borre la anterior.
   outputDir: `test-results${sufijo}`,

@@ -37,7 +37,8 @@ import { API_URL, ESTADO_ADMIN, ESTADO_SUPER, unico } from "./helpers/sesion";
 type Sede = { id: string; nombre: string; direccion: string };
 type Doctor = { id: string; nombre: string };
 
-const MES = mesLejano();
+// Se elige en beforeAll un mes sin reservas activas (los días con reservas no se pueden limpiar).
+let MES = mesLejano();
 const fecha = (dia: number) => `${MES}-${String(dia).padStart(2, "0")}`;
 const usadas: string[] = [];
 function reservarFecha(n: number) {
@@ -53,6 +54,13 @@ let docs: Doctor[];
 
 test.beforeAll(async ({}, info) => {
   api = await pwRequest.newContext();
+  for (let i = 0; i < 20; i++) {
+    const conReservas = (await jornadasDe(api, `${MES}-01`, `${MES}-28`)).some(
+      (j) => ((j as unknown as { reservasActivas?: number }).reservasActivas ?? 0) > 0,
+    );
+    if (!conReservas) break;
+    MES = mesLejano();
+  }
   const u = unico(info.project.name);
   // Nombres de varias palabras para que la sigla sea predecible (QSA, QSB).
   sedeA = await crearSede(api, `Qa Sede Alfa ${u}`);
