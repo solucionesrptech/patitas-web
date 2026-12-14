@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Agenda } from "@/lib/reservas";
-import { etiquetaHora, textoAbono, textoEdad, textoEspecie, textoSexo } from "./formato";
+import { etiquetaHora, montoCLP, textoAbono, textoEdad, textoEspecie, textoSexo } from "./formato";
 import { ModalReserva } from "./modal-reserva";
 import { resumenWhatsApp } from "./resumen-whatsapp";
 
@@ -24,9 +24,62 @@ export function AgendaDia({ agenda }: { agenda: Agenda }) {
     }
   }
 
+  const libresDia = Math.max(agenda.cupoPorDia - agenda.ocupadasDia, 0);
+
   return (
     <>
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-3">
+          <section
+            aria-label="Cupos del día"
+            className={`flex min-w-56 flex-col gap-1.5 rounded-2xl border px-4 py-3 ${
+              agenda.diaCompleto ? "border-azul bg-celeste-2" : "border-celeste-2 bg-white shadow-sm"
+            }`}
+          >
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-bold">Cupos del día</span>
+              <span className="text-lg font-extrabold">
+                {agenda.ocupadasDia}/{agenda.cupoPorDia}
+              </span>
+            </p>
+            <span className="h-2 overflow-hidden rounded-full bg-celeste-2" aria-hidden>
+              <span
+                className="block h-full rounded-full bg-marino"
+                style={{
+                  width: `${Math.min((agenda.ocupadasDia / agenda.cupoPorDia) * 100, 100)}%`,
+                }}
+              />
+            </span>
+            <p className={`text-xs font-bold ${agenda.diaCompleto ? "text-marino" : "text-azul"}`}>
+              {agenda.diaCompleto
+                ? "Día completo: no se aceptan más reservas"
+                : `${libresDia} ${libresDia === 1 ? "cupo libre" : "cupos libres"} de ${agenda.cupoPorDia}`}
+            </p>
+          </section>
+          <section aria-label="Abonos del día" className="flex min-w-48 flex-col gap-1.5 rounded-2xl border border-celeste-2 bg-white px-4 py-3 shadow-sm">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-bold">Abonos del día</span>
+              <span className="text-lg font-extrabold">{montoCLP(agenda.totalAbonos)}</span>
+            </p>
+            <p className="text-xs font-bold text-azul">
+              {agenda.ocupadasDia === 0 ? "Todavía no hay reservas" : `Suma de ${agenda.ocupadasDia} ${agenda.ocupadasDia === 1 ? "reserva" : "reservas"}`}
+            </p>
+          </section>
+          <section aria-label="Mascotas del día" className="flex min-w-48 flex-col gap-1.5 rounded-2xl border border-celeste-2 bg-white px-4 py-3 shadow-sm">
+            <span className="text-sm font-bold">Mascotas del día</span>
+            <p className="flex gap-4">
+              <span>
+                <span className="text-lg font-extrabold">{agenda.perros}</span>{" "}
+                <span className="text-sm font-bold text-azul">{agenda.perros === 1 ? "perro" : "perros"}</span>
+              </span>
+              <span>
+                <span className="text-lg font-extrabold">{agenda.gatos}</span>{" "}
+                <span className="text-sm font-bold text-azul">{agenda.gatos === 1 ? "gato" : "gatos"}</span>
+              </span>
+            </p>
+          </section>
+        </div>
+
         <button
           type="button"
           onClick={copiarResumen}
@@ -50,7 +103,13 @@ export function AgendaDia({ agenda }: { agenda: Agenda }) {
         {agenda.horas.map((h) => {
           const completa = h.ocupadas >= cupo;
           const libres = cupo - h.ocupadas;
-          const estado = h.pasada ? "Ya pasó" : completa ? "Completa" : `${libres} ${libres === 1 ? "cupo libre" : "cupos libres"}`;
+          const estado = h.pasada
+            ? "Ya pasó"
+            : completa
+              ? "Completa"
+              : agenda.diaCompleto
+                ? "Sin cupo: día completo"
+                : `${libres} ${libres === 1 ? "cupo libre" : "cupos libres"}`;
           return (
             <li
               key={h.hora}
@@ -102,7 +161,7 @@ export function AgendaDia({ agenda }: { agenda: Agenda }) {
                 </ul>
               )}
 
-              {!h.pasada && !completa && (
+              {!h.pasada && !completa && !agenda.diaCompleto && (
                 <button
                   type="button"
                   onClick={() => {

@@ -326,6 +326,150 @@ test.describe("API de reservas: reglas del negocio", () => {
 });
 
 // =====================================================================
+// Cupo diario: máximo 30 reservas por día (además de 4 por hora)
+// El caso "día completo" (31.ª reserva → 409) lo cubren las pruebas unitarias de la API:
+// llenar un día con 30 reservas ensuciaría la rama qa (aún no existe cancelar).
+// =====================================================================
+test.describe("Cupo diario (30 por día)", () => {
+  test("API: la agenda trae cupoPorDia = 30, ocupadasDia = suma de ocupadas por hora y diaCompleto = false", async () => {
+    const fecha = await nuevaJornada();
+    let ag = await agendaApi(api, fecha, authAdmin());
+    expect(ag.cupoPorDia).toBe(30);
+    expect(ag.ocupadasDia).toBe(0);
+    expect(ag.diaCompleto).toBe(false);
+
+    await reservar(api, fecha, 10, docA.id);
+    await reservar(api, fecha, 15, docB.id);
+    for (const headers of [authSuper(), authAdmin()]) {
+      ag = await agendaApi(api, fecha, headers);
+      expect(ag.cupoPorDia).toBe(30);
+      expect(ag.ocupadasDia).toBe(2);
+      expect(ag.ocupadasDia).toBe(ag.horas.reduce((s, h) => s + h.ocupadas, 0));
+      expect(ag.diaCompleto).toBe(false);
+    }
+  });
+
+  test.describe("pantalla de la jornada (administradora)", () => {
+    test.use({ storageState: ESTADO_ADMIN });
+    vigilarUI();
+
+    test('la tarjeta "Cupos del día" muestra n/30 y "X cupos libres de 30" según la API, y sube en 1 al crear una reserva', async ({ page }) => {
+      const fecha = await nuevaJornada();
+      await reservar(api, fecha, 12, docA.id);
+      const antes = await agendaApi(api, fecha);
+      expect(antes.ocupadasDia).toBe(1);
+
+      await irAgenda(page, fecha);
+      const tarjeta = page.getByRole("region", { name: "Cupos del día" });
+      await expect(tarjeta).toBeVisible();
+      await expect(tarjeta).toContainText("Cupos del día");
+      await expect(tarjeta).toContainText(`${antes.ocupadasDia}/${antes.cupoPorDia}`);
+      await expect(tarjeta).toContainText(`${antes.cupoPorDia - antes.ocupadasDia} cupos libres de ${antes.cupoPorDia}`);
+      await expect(tarjeta).not.toContainText("Día completo");
+      // La tarjeta va arriba de las horas.
+      const yTarjeta = (await tarjeta.boundingBox())!.y;
+      const yHoras = (await page.getByRole("list", { name: "Horas del día" }).boundingBox())!.y;
+      expect(yTarjeta).toBeLessThan(yHoras);
+      // Con el día sin completar, ninguna hora dice "día completo".
+      await expect(page.getByText("Sin cupo: día completo")).toHaveCount(0);
+
+      const dialogo = await abrirModal(page, 13);
+      await llenarModal(dialogo, { doctor: docB.nombre, dueno: "QA Dueño Cupo Día", mascota: "QA Cupo Día", especie: "Gato", sexo: "Macho" });
+      await dialogo.getByRole("button", { name: "Guardar reserva" }).click();
+      await expect(page.getByRole("status")).toHaveText("Reserva de QA Cupo Día guardada a las 13:00.");
+
+      await expect(tarjeta).toContainText("2/30");
+      await expect(tarjeta).toContainText("28 cupos libres de 30");
+      const despues = await agendaApi(api, fecha);
+      expect(despues.ocupadasDia).toBe(antes.ocupadasDia + 1);
+      expect(despues.diaCompleto).toBe(false);
+      await page.reload();
+      await expect(page.getByRole("region", { name: "Cupos del día" })).toContainText(`${despues.ocupadasDia}/30`);
+    });
+  });
+});
+
+// =====================================================================
+// Abonos del día: suma de abonos de las reservas activas (API + tarjeta)
+// Mascotas del día: conteo de perros y gatos de las reservas activas (API + tarjeta)
+// Una sola prueba por proyecto (2 reservas: 1 perro y 1 gato) para no ensuciar la rama qa: aún no existe cancelar.
+// =====================================================================
+test.describe("Abonos del día", () => {
+  test.use({ storageState: ESTADO_ADMIN });
+  vigilarUI();
+
+  test('las tarjetas "Abonos del día" ($0 → $15.000, "Suma de 2 reservas") y "Mascotas del día" (0 perros/0 gatos → 1 perro/1 gato) reflejan la API, sin desborde', async ({ page }) => {
+    const fecha = await nuevaJornada();
+    const tarjeta = page.getByRole("region", { name: "Abonos del día" });
+    const mascotas = page.getByRole("region", { name: "Mascotas del día" });
+
+    await test.step("jornada nueva: API totalAbonos = 0, perros = 0, gatos = 0; tarjetas $0 / \"Todavía no hay reservas\" y \"0 perros\" / \"0 gatos\"", async () => {
+      const ag = await agendaApi(api, fecha, authAdmin());
+      expect(ag.totalAbonos).toBe(0);
+      expect(ag.perros).toBe(0);
+      expect(ag.gatos).toBe(0);
+      await irAgenda(page, fecha);
+      await expect(tarjeta).toBeVisible();
+      await expect(tarjeta).toContainText("Abonos del día");
+      await expect(tarjeta).toContainText(clp(0));
+      await expect(tarjeta).toContainText("Todavía no hay reservas");
+      await expect(tarjeta).not.toContainText("Suma de");
+      await expect(mascotas).toBeVisible();
+      await expect(mascotas).toContainText("Mascotas del día");
+      await expect(mascotas).toContainText(/(?<!\d)0 perros/);
+      await expect(mascotas).toContainText(/(?<!\d)0 gatos/);
+    });
+
+    await test.step("con 1 perro (abono 15000) y 1 gato (abono 0): API totalAbonos = 15000, perros = 1, gatos = 1 (super y admin); tarjetas $15.000 y \"1 perro\" / \"1 gato\"", async () => {
+      await reservar(api, fecha, 11, docA.id, { abono: 15000, especie: "PERRO" });
+      await reservar(api, fecha, 14, docB.id, { abono: 0, especie: "GATO", sexo: "HEMBRA" });
+      for (const headers of [authSuper(), authAdmin()]) {
+        const ag = await agendaApi(api, fecha, headers);
+        expect(ag.totalAbonos).toBe(15000);
+        expect(Number.isInteger(ag.totalAbonos)).toBe(true);
+        expect(ag.ocupadasDia).toBe(2);
+        expect(ag.perros).toBe(1);
+        expect(ag.gatos).toBe(1);
+        expect(Number.isInteger(ag.perros) && Number.isInteger(ag.gatos)).toBe(true);
+      }
+      await page.reload();
+      await expect(tarjeta).toContainText("$15.000");
+      await expect(tarjeta).toContainText("Suma de 2 reservas");
+      await expect(tarjeta).not.toContainText("Todavía no hay reservas");
+      // Singular: "1 perro" y "1 gato", no "1 perros" / "1 gatos".
+      await expect(mascotas).toContainText(/(?<!\d)1 perro(?!s)/);
+      await expect(mascotas).toContainText(/(?<!\d)1 gato(?!s)/);
+      await expect(mascotas).not.toContainText(/perros|gatos/);
+    });
+
+    await test.step("las tres tarjetas (Cupos, Abonos, Mascotas) se ven completas, sin desborde ni scroll horizontal", async () => {
+      const ancho = page.viewportSize()!.width;
+      for (const nombre of ["Cupos del día", "Abonos del día", "Mascotas del día"]) {
+        const t = page.getByRole("region", { name: nombre });
+        await expect(t, nombre).toBeVisible();
+        const caja = (await t.boundingBox())!;
+        expect(caja.x, `${nombre}: borde izquierdo`).toBeGreaterThanOrEqual(0);
+        expect(caja.x + caja.width, `${nombre}: borde derecho`).toBeLessThanOrEqual(ancho + 0.5);
+        const desborde = await t.evaluate((el) => {
+          const malos: string[] = [];
+          for (const n of [el, ...Array.from(el.querySelectorAll<HTMLElement>("*"))]) {
+            if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0) malos.push(`${n.tagName} ${n.scrollWidth}>${n.clientWidth}`);
+            const r = n.getBoundingClientRect();
+            const p = el.getBoundingClientRect();
+            if (r.right > p.right + 0.5 || r.left < p.left - 0.5) malos.push(`${n.tagName} "${(n.textContent ?? "").trim()}" fuera de la tarjeta`);
+          }
+          return malos;
+        });
+        expect(desborde, `nada debe desbordar la tarjeta "${nombre}"`).toEqual([]);
+      }
+      const scrollHorizontal = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      expect(scrollHorizontal, "la página no debe tener scroll horizontal").toBe(false);
+      await expect(tarjeta.getByText("$15.000")).toBeInViewport();
+    });
+  });
+});
+
+// =====================================================================
 // Calendario de reservas (/reservas)
 // =====================================================================
 test.describe("Calendario de reservas (administradora)", () => {
@@ -360,7 +504,7 @@ test.describe("Calendario de reservas (administradora)", () => {
     await page.goto(`/reservas?desde=${fecha.slice(0, 7)}`);
     const boton = dia(page, fecha);
     await expect(boton).toBeEnabled();
-    await expect(boton).toHaveAttribute("aria-label", `${fechaLarga(fecha)}: jornada en ${sede.nombre} con 1 reserva de 48 cupos`);
+    await expect(boton).toHaveAttribute("aria-label", `${fechaLarga(fecha)}: jornada en ${sede.nombre} con 1 reserva de 30 cupos`);
     await expect(boton).toContainText("QSR·1");
     await expect(dia(page, vecino)).toBeDisabled();
     await expect(dia(page, vecino)).toHaveAttribute("aria-label", `${fechaLarga(vecino)}: sin jornada, no se puede reservar`);
@@ -374,7 +518,7 @@ test.describe("Calendario de reservas (administradora)", () => {
     // El conteo se actualiza (plural).
     await reservar(api, fecha, 11, docB.id);
     await page.reload();
-    await expect(boton).toHaveAttribute("aria-label", `${fechaLarga(fecha)}: jornada en ${sede.nombre} con 2 reservas de 48 cupos`);
+    await expect(boton).toHaveAttribute("aria-label", `${fechaLarga(fecha)}: jornada en ${sede.nombre} con 2 reservas de 30 cupos`);
     await expect(boton).toContainText("QSR·2");
 
     await boton.click();
@@ -514,10 +658,14 @@ test.describe("Agenda del día (administradora)", () => {
     await expect(page).toHaveURL(/\/reservas(\?.*)?$/);
   });
 
-  test('"← Volver al calendario" vuelve al período que contiene el día', async ({ page }) => {
+  test('el botón "Volver al calendario" (≥ 44 px de alto) vuelve al período que contiene el día', async ({ page }) => {
     const fecha = await nuevaJornada();
     await irAgenda(page, fecha);
-    const volver = page.getByRole("link", { name: "← Volver al calendario" });
+    // La flecha va en un <span aria-hidden>: el nombre accesible es solo "Volver al calendario".
+    const volver = page.getByRole("link", { name: "Volver al calendario", exact: true });
+    await expect(volver).toBeVisible();
+    await expect(volver).toContainText("←");
+    expect((await volver.boundingBox())!.height, "el botón debe medir al menos 44 px de alto").toBeGreaterThanOrEqual(44);
     await expect(volver).toHaveAttribute("href", `/reservas?desde=${fecha.slice(0, 7)}`);
     await volver.click();
     await expect(page).toHaveURL(new RegExp(`/reservas\\?desde=${fecha.slice(0, 7)}$`));

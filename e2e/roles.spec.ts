@@ -4,12 +4,13 @@ import { API_URL, ESTADO_ADMIN, ESTADO_SUPER, tokenDe, unico } from "./helpers/s
 test.describe("Administradora: sin acceso a configuración", () => {
   test.use({ storageState: ESTADO_ADMIN });
 
-  for (const ruta of ["/configuracion", "/configuracion/sedes", "/configuracion/doctores"]) {
+  for (const ruta of ["/configuracion", "/configuracion/sedes", "/configuracion/doctores", "/configuracion/jornadas"]) {
     test(`al entrar a ${ruta} es redirigida a /reservas`, async ({ page }) => {
       await page.goto(ruta);
       await expect(page).toHaveURL(/\/reservas$/);
       await expect(page.getByRole("heading", { name: /Sedes|Doctores|Configuración/ })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Configuración" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Volver a Configuración" })).toHaveCount(0);
     });
   }
 });

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
+import { BotonVolver } from "@/components/boton-volver";
 import { Cargando } from "@/components/cargando";
 import { EncabezadoPanel } from "@/components/encabezado-panel";
 import { CalendarioJornadas } from "@/components/jornadas/calendario-jornadas";
@@ -39,18 +39,7 @@ async function Jornadas({ searchParams }: { searchParams: Promise<{ desde?: stri
     <>
       <EncabezadoPanel usuario={usuario} />
       <main className="mx-auto w-full max-w-6xl flex-1 p-4">
-        <nav aria-label="Ruta" className="mb-1 flex items-center text-sm font-semibold">
-          <Link
-            href="/configuracion"
-            className="inline-flex min-h-11 items-center text-azul underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-azul"
-          >
-            Configuración
-          </Link>
-          <span className="mx-1 text-azul" aria-hidden>
-            /
-          </span>
-          <span>Jornadas</span>
-        </nav>
+        <BotonVolver href="/configuracion" texto="Volver a Configuración" />
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold">Jornadas</h1>

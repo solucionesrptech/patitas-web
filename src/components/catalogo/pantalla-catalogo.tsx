@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BotonVolver } from "@/components/boton-volver";
 import type { Entidad } from "@/lib/catalogos";
 import { FilaCatalogo } from "./fila-catalogo";
 import { FormularioCatalogo } from "./formulario-catalogo";
@@ -23,15 +23,7 @@ export function PantallaCatalogo(props: Props) {
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 p-4">
-      <nav aria-label="Ruta" className="mb-1 flex items-center text-sm font-semibold">
-        <Link href="/configuracion" className="inline-flex min-h-11 items-center text-azul underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-azul">
-          Configuración
-        </Link>
-        <span className="mx-1 text-azul" aria-hidden>
-          /
-        </span>
-        <span>{titulo}</span>
-      </nav>
+      <BotonVolver href="/configuracion" texto="Volver a Configuración" />
       <h1 className="text-2xl font-extrabold">{titulo}</h1>
       <p className="mb-5 text-sm text-azul">{descripcion}</p>
 

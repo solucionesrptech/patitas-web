@@ -31,6 +31,15 @@ export interface Agenda {
   sede: { id: string; nombre: string; direccion: string; activa: boolean };
   doctores: { id: string; nombre: string; activo: boolean }[];
   cupoPorHora: number;
+  /** Cupo diario (suma de todas las horas) y su ocupación, calculados por la API. */
+  cupoPorDia: number;
+  ocupadasDia: number;
+  diaCompleto: boolean;
+  /** Suma de abonos (CLP) de las reservas activas del día, calculada por la API. */
+  totalAbonos: number;
+  /** Reservas activas del día por especie, calculadas por la API. */
+  perros: number;
+  gatos: number;
   horas: HoraAgenda[];
 }
 

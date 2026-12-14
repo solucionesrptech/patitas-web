@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { BotonVolver } from "@/components/boton-volver";
 import { Cargando } from "@/components/cargando";
 import { EncabezadoPanel } from "@/components/encabezado-panel";
 import { AgendaDia } from "@/components/reservas/agenda-dia";
@@ -38,12 +38,7 @@ async function Dia({ params }: { params: Promise<{ fecha: string }> }) {
     <>
       <EncabezadoPanel usuario={usuario} />
       <main className="mx-auto w-full max-w-6xl flex-1 p-4">
-        <Link
-          href={volver}
-          className="mb-1 inline-flex min-h-11 items-center text-sm font-semibold text-azul underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-azul"
-        >
-          ← Volver al calendario
-        </Link>
+        <BotonVolver href={volver} texto="Volver al calendario" />
 
         {!agenda ? (
           <section className="rounded-2xl border border-celeste-2 bg-white p-5">

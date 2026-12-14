@@ -89,6 +89,18 @@ export interface AgendaApi {
   sede: { id: string; nombre: string; direccion: string };
   doctores: { id: string; nombre: string; activo: boolean }[];
   cupoPorHora: number;
+  /** Máximo de reservas del día (30). */
+  cupoPorDia: number;
+  /** Reservas activas del día (suma de ocupadas por hora). */
+  ocupadasDia: number;
+  /** true cuando ocupadasDia >= cupoPorDia. */
+  diaCompleto: boolean;
+  /** Suma (CLP, entero) del abono de las reservas activas del día. */
+  totalAbonos: number;
+  /** Reservas activas del día con especie PERRO (entero). */
+  perros: number;
+  /** Reservas activas del día con especie GATO (entero). */
+  gatos: number;
   horas: { hora: number; ocupadas: number; pasada: boolean; reservas: Record<string, unknown>[] }[];
 }
 
